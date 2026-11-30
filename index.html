@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Bookshelf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --wall:#23404f; --wall2:#1b3340; --ink:#f3efe6; --muted:#a9bcc6;
+  --wood:#b98a5a; --wood-dark:#7a5532; --accent:#f2b84b; --panel:#173040; --line:#35596c;
+  --on-accent:#2a1c05;
+}
+@media (prefers-color-scheme: light){
+  :root{--wall:#dfe8ec; --wall2:#cbd9df; --ink:#16303d; --muted:#4d6573; --panel:#f6f9fa; --line:#a9bdc7; --accent:#b8630f; --on-accent:#fff}
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:linear-gradient(var(--wall),var(--wall2));min-height:100vh;color:var(--ink);font-family:"Instrument Sans",system-ui,sans-serif;padding:0 clamp(16px,4vw,56px) 80px}
+header{max-width:1000px;margin:0 auto;padding:48px 0 24px}
+h1{font-family:"Young Serif",Georgia,serif;font-weight:400;font-size:clamp(2rem,5vw,3.4rem);margin:0 0 8px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 24px;max-width:48ch}
+.search{position:relative;max-width:620px}
+.search input{width:100%;font:inherit;font-size:1.05rem;padding:14px 16px;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
+.search input:focus{outline:3px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.results{list-style:none;margin:8px 0 0;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;position:absolute;left:0;right:0;z-index:5;max-height:420px;overflow:auto;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.results[hidden]{display:none}
+.results li{display:flex;gap:12px;align-items:center;padding:8px;border-radius:8px}
+.results li:hover{background:rgba(127,160,180,.15)}
+.results img,.results .ph{width:40px;height:60px;object-fit:cover;border-radius:2px;flex:none;background:var(--wall2)}
+.results .ph{display:grid;place-items:center;font-size:.6rem;color:var(--muted);text-align:center}
+.results .t{font-weight:600;line-height:1.2}
+.results .a{color:var(--muted);font-size:.88rem}
+.results .meta{flex:1;min-width:0}
+button{font:inherit;cursor:pointer}
+.add{background:var(--accent);color:var(--on-accent);border:0;border-radius:8px;padding:8px 14px;font-weight:600}
+.add:disabled{opacity:.5;cursor:default}
+.add:focus-visible,.rm:focus-visible,.clear:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.msg{padding:12px;color:var(--muted)}
+main{max-width:1000px;margin:24px auto 0}
+.count{color:var(--muted);display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.clear{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:6px 12px}
+.shelf{position:relative;display:flex;align-items:flex-end;gap:10px;min-height:190px;padding:0 18px;margin-bottom:34px}
+.shelf::after{content:"";position:absolute;left:-10px;right:-10px;bottom:-22px;height:22px;background:linear-gradient(var(--wood),var(--wood-dark));border-radius:3px;box-shadow:0 14px 18px rgba(0,0,0,.3)}
+.shelf::before{content:"";position:absolute;inset:0 -10px 0 -10px;background:rgba(0,0,0,.14);border-radius:4px 4px 0 0;z-index:0}
+.book{position:relative;z-index:1;width:var(--w,120px);height:calc(var(--w,120px)*1.5);flex:none;transform-origin:bottom center;transition:transform .15s}
+.book:hover,.book:focus-within{transform:translateY(-10px) rotate(-1.5deg)}
+.book img,.book .fallback{width:100%;height:100%;object-fit:cover;display:block;border-radius:2px 5px 5px 2px;box-shadow:-2px 2px 0 rgba(0,0,0,.25),4px 6px 12px rgba(0,0,0,.45)}
+.fallback{padding:10px 8px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;font-family:"Young Serif",Georgia,serif;font-size:.85rem;line-height:1.15;overflow:hidden}
+.fallback small{font-family:"Instrument Sans",sans-serif;font-size:.7rem;opacity:.85}
+.rm{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;border:0;background:var(--ink);color:var(--wall2);font-weight:700;line-height:1;opacity:0;transition:opacity .15s}
+.book:hover .rm,.rm:focus-visible,.book:focus-within .rm{opacity:1}
+@media (hover:none){.rm{opacity:1}}
+.tip{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--ink);color:var(--wall2);padding:6px 9px;border-radius:6px;font-size:.78rem;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis;pointer-events:none;opacity:0;transition:opacity .15s}
+.book:hover .tip,.book:focus-within .tip{opacity:1}
+.empty{text-align:center;color:var(--muted);padding:40px 0 10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>My bookshelf</h1>
+  <p class="sub">Search for any book by title or author and add it. Covers and details come from Open Library.</p>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search for a book, e.g. Dune" autocomplete="off" aria-label="Search for a book">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+</header>
+<main>
+  <div class="count"><span id="count"></span><button class="clear" id="clear" hidden>Clear shelf</button></div>
+  <div id="shelves"></div>
+</main>
+
+<script>
+const API = "https://openlibrary.org/search.json";
+const coverUrl = (id, size) => `https://covers.openlibrary.org/b/id/${id}-${size}.jpg?default=false`;
+const $ = id => document.getElementById(id);
+let books = [];
+try { books = JSON.parse(localStorage.getItem("bookshelf") || "[]"); } catch (e) {}
+let lastResults = [], timer, seq = 0;
+
+const save = () => { try { localStorage.setItem("bookshelf", JSON.stringify(books)); } catch (e) {} };
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const hue = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+
+function fallbackEl(b) {
+  const d = document.createElement("div");
+  d.className = "fallback";
+  d.style.background = `linear-gradient(160deg,hsl(${hue(b.title)} 45% 32%),hsl(${(hue(b.title)+40)%360} 45% 20%))`;
+  d.innerHTML = `<span>${esc(b.title)}</span><small>${esc(b.author)}</small>`;
+  return d;
+}
+
+async function search(term) {
+  const my = ++seq, list = $("results");
+  list.hidden = false;
+  list.innerHTML = `<li class="msg">Searching…</li>`;
+  try {
+    const r = await fetch(`${API}?q=${encodeURIComponent(term)}&limit=8&fields=key,title,author_name,cover_i,first_publish_year`);
+    if (!r.ok) throw new Error(r.status);
+    const data = await r.json();
+    if (my !== seq) return;
+    lastResults = (data.docs || []).map(d => ({
+      key: d.key, title: d.title, author: (d.author_name || ["Unknown author"])[0],
+      cover: d.cover_i || null, year: d.first_publish_year || ""
+    }));
+    renderResults();
+  } catch (e) {
+    if (my !== seq) return;
+    list.innerHTML = `<li class="msg">Couldn't reach Open Library. Check your connection and try again.</li>`;
+  }
+}
+
+function renderResults() {
+  const list = $("results");
+  if (!lastResults.length) { list.innerHTML = `<li class="msg">No books found. Try a different title or author.</li>`; return; }
+  list.innerHTML = "";
+  lastResults.forEach((b, i) => {
+    const li = document.createElement("li");
+    const has = books.some(x => x.key === b.key);
+    li.innerHTML = (b.cover ? `<img alt="" loading="lazy" src="${coverUrl(b.cover, "S")}">` : `<div class="ph">No cover</div>`) +
+      `<div class="meta"><div class="t">${esc(b.title)}</div><div class="a">${esc(b.author)}${b.year ? ", " + b.year : ""}</div></div>` +
+      `<button class="add" ${has ? "disabled" : ""}>${has ? "On shelf" : "Add to shelf"}</button>`;
+    li.querySelector("img")?.addEventListener("error", e => e.target.replaceWith(Object.assign(document.createElement("div"), {className: "ph", textContent: "No cover"})));
+    li.querySelector("button").addEventListener("click", () => addBook(b));
+    list.appendChild(li);
+  });
+}
+
+function addBook(b) {
+  if (books.some(x => x.key === b.key)) return;
+  books.push(b); save(); renderShelves(); renderResults();
+}
+
+function removeBook(key) { books = books.filter(b => b.key !== key); save(); renderShelves(); }
+
+function bookEl(b, w) {
+  const el = document.createElement("div");
+  el.className = "book"; el.style.setProperty("--w", w + "px");
+  const media = b.cover ? Object.assign(new Image(), {src: coverUrl(b.cover, "M"), alt: `Cover of ${b.title} by ${b.author}`, loading: "lazy"}) : fallbackEl(b);
+  if (b.cover) media.addEventListener("error", () => media.replaceWith(fallbackEl(b)));
+  el.appendChild(media);
+  el.insertAdjacentHTML("beforeend", `<span class="tip">${esc(b.title)}</span><button class="rm" aria-label="Remove ${esc(b.title)}">×</button>`);
+  el.querySelector(".rm").addEventListener("click", () => removeBook(b.key));
+  return el;
+}
+
+function renderShelves() {
+  const box = $("shelves"); box.innerHTML = "";
+  $("count").textContent = books.length ? `${books.length} book${books.length > 1 ? "s" : ""} on the shelf` : "";
+  $("clear").hidden = !books.length;
+  const avail = Math.max(box.clientWidth - 36, 160);
+  const w = avail < 500 ? 86 : 120, gap = 10;
+  const perRow = Math.max(1, Math.floor((avail + gap) / (w + gap)));
+  const rows = Math.max(1, Math.ceil(books.length / perRow));
+  for (let r = 0; r < Math.max(rows, 2); r++) {
+    const shelf = document.createElement("div");
+    shelf.className = "shelf"; shelf.style.minHeight = w * 1.5 + 30 + "px";
+    books.slice(r * perRow, (r + 1) * perRow).forEach(b => shelf.appendChild(bookEl(b, w)));
+    box.appendChild(shelf);
+  }
+  if (!books.length) box.insertAdjacentHTML("afterbegin", `<p class="empty">Nothing here yet. Search above to add your first book.</p>`);
+}
+
+$("q").addEventListener("input", e => {
+  clearTimeout(timer);
+  const v = e.target.value.trim();
+  if (v.length < 2) { $("results").hidden = true; return; }
+  timer = setTimeout(() => search(v), 350);
+});
+$("q").addEventListener("keydown", e => {
+  if (e.key === "Enter" && lastResults.length && !$("results").hidden) { addBook(lastResults[0]); }
+  if (e.key === "Escape") $("results").hidden = true;
+});
+document.addEventListener("click", e => { if (!e.target.closest(".search")) $("results").hidden = true; });
+$("q").addEventListener("focus", () => { if (lastResults.length && $("q").value.trim().length > 1) $("results").hidden = false; });
+$("clear").addEventListener("click", () => { if (confirm("Remove all books from the shelf?")) { books = []; save(); renderShelves(); } });
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(renderShelves, 150); });
+renderShelves();
+</script>
+</body>
+</html>
